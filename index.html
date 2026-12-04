@@ -11,7 +11,7 @@ const METRICS = [                            // 3 個數字；higherBetter：tru
   { id: "m2", name: "準時出貨率",     unit: "%", target: 90,  red: 85, higherBetter: true },
   { id: "m3", name: "產品良率",       unit: "%", target: 80,  red: 75, higherBetter: true }
 ];
-const APP_VERSION = "1";                     // 改了程式就 +1，打開中的看板會自動換新版
+const APP_VERSION = "2";                    // 改了程式就 +1，打開中的看板會自動換新版
 /* ================================================================ */
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -80,6 +80,31 @@ const APP_VERSION = "1";                     // 改了程式就 +1，打開中�
   #qrUrl { font-size:13px; word-break:break-all; color:var(--sub); margin-top:8px; }
   #qrHint { font-size:16px; font-weight:800; margin-top:10px; color:var(--ink); }
   .close { margin-top:14px; font-size:17px; font-weight:800; padding:10px 24px; border-radius:10px; border:0; background:#e3e8ef; cursor:pointer; font-family:inherit; }
+  nav.tabs button { position:relative; font-size:16px; }
+  .dot { display:none; position:absolute; top:6px; margin-left:2px; min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:var(--red); color:#fff; font-size:12px; line-height:20px; font-weight:900; }
+  .dot.show { display:inline-block; }
+  h2.sec { font-size:20px; margin:22px 2px 10px; }
+  .empty { background:#fff; border-radius:14px; padding:14px 16px; color:var(--sub); font-size:16px; }
+  .issue { background:#fff; border-radius:18px; padding:16px; margin-bottom:14px; border-left:12px solid #7b5cd6; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  .issue.done { border-left-color:#9aa5b4; }
+  .issue .t { font-size:19px; font-weight:900; }
+  .issue .by { font-size:14px; color:var(--sub); margin:2px 0 8px; }
+  .issue dl { margin:0; font-size:16px; }
+  .issue dt { font-weight:800; color:#5a3fb0; margin-top:6px; font-size:14px; }
+  .issue dd { margin:0; white-space:pre-wrap; word-break:break-word; }
+  .decBtns { display:flex; gap:8px; margin-top:12px; }
+  .decBtns button { flex:1; font-size:18px; font-weight:900; padding:14px 0; border-radius:12px; border:3px solid transparent; color:#fff; cursor:pointer; font-family:inherit; }
+  .decBtns .agree { background:var(--green); } .decBtns .reject { background:var(--red); } .decBtns .talk { background:#f08c00; }
+  .decBtns button.picked { border-color:#1a2433; box-shadow:0 0 0 2px #fff inset; }
+  .noteBox { margin-top:10px; }
+  .noteBox input { width:100%; font-size:17px; padding:11px; border:2px solid #c5cfdb; border-radius:10px; font-family:inherit; }
+  .noteBox .row2 { display:flex; gap:8px; margin-top:8px; }
+  .noteBox button { flex:1; font-size:17px; font-weight:900; padding:12px; border-radius:10px; border:0; cursor:pointer; font-family:inherit; }
+  .noteBox .go { background:var(--navy); color:#fff; } .noteBox .cancel { background:#e3e8ef; }
+  .verdict { display:inline-block; font-size:17px; font-weight:900; padding:5px 12px; border-radius:999px; color:#fff; margin-top:8px; }
+  .verdict.同意 { background:var(--green); } .verdict.不同意 { background:var(--red); } .verdict.再談 { background:#f08c00; }
+  .verdict.wait { background:#e9e3fb; color:#5a3fb0; }
+  .form textarea { width:100%; font-size:18px; padding:12px; border:2px solid #c5cfdb; border-radius:12px; font-family:inherit; min-height:72px; color:var(--ink); }
   #banner { position:fixed; top:0; left:0; right:0; background:#ff8f00; color:#fff; text-align:center; font-weight:900; font-size:18px; padding:14px; padding-top:calc(14px + env(safe-area-inset-top)); z-index:30; display:none; }
 </style>
 </head>
@@ -98,6 +123,31 @@ const APP_VERSION = "1";                     // 改了程式就 +1，打開中�
   <section id="viewBoard">
     <div id="summary" class="summary">讀取中…</div>
     <div id="cards"></div>
+    <h2 class="sec">📝 待你裁示</h2>
+    <div id="pendingList"></div>
+    <h2 class="sec">✅ 最近裁示</h2>
+    <div id="doneList"></div>
+  </section>
+  <section id="viewReport" hidden>
+    <form class="form" id="reportForm" autocomplete="off">
+      <label for="rReporter">回報人</label>
+      <input id="rReporter" type="text" maxlength="20" required placeholder="例如 業務部 陳經理">
+      <label for="rTitle">一句話主旨</label>
+      <input id="rTitle" type="text" maxlength="60" required placeholder="例如 大客戶要求降價 5%，要不要接？">
+      <label for="rWhat">發生什麼事</label>
+      <textarea id="rWhat" maxlength="500" required placeholder="例如 好鮮超市要求下季訂單降價 5%"></textarea>
+      <label for="rImpact">影響多大</label>
+      <textarea id="rImpact" maxlength="300" required placeholder="例如 每月毛利少約 12 萬"></textarea>
+      <label for="rAsk">要董事長決定什麼</label>
+      <textarea id="rAsk" maxlength="300" required placeholder="例如 接不接？或只降 3%？"></textarea>
+      <label for="rDue">什麼時候要答案</label>
+      <input id="rDue" type="text" maxlength="30" required placeholder="例如 週五中午">
+      <button class="submit" id="rSubmit" type="submit">送給董事長</button>
+      <div class="where" id="rWhere"></div>
+      <div class="msg" id="rMsg"></div>
+    </form>
+    <h2 class="sec">📮 我回報過的事</h2>
+    <div id="myList"></div>
   </section>
   <section id="viewInput" hidden>
     <form class="form" id="inputForm" autocomplete="off">
@@ -116,8 +166,9 @@ const APP_VERSION = "1";                     // 改了程式就 +1，打開中�
 </main>
 
 <nav class="tabs">
-  <button type="button" data-view="board">📊 看板</button>
+  <button type="button" data-view="board">📊 看板<span class="dot" id="pendingDot"></span></button>
   <button type="button" data-view="input">✏️ 回報數字</button>
+  <button type="button" data-view="report">📮 主管回報</button>
 </nav>
 
 <div class="modal" id="qrModal">
@@ -125,6 +176,7 @@ const APP_VERSION = "1";                     // 改了程式就 +1，打開中�
     <div class="qrTabs">
       <button type="button" data-qr="board">看板本身</button>
       <button type="button" data-qr="input">回報數字</button>
+      <button type="button" data-qr="report">主管回報</button>
     </div>
     <div id="qrBox"></div>
     <div id="qrUrl"></div>
@@ -159,7 +211,17 @@ const APP_VERSION = "1";                     // 改了程式就 +1，打開中�
 
   var mode = "local", cfg = null, cfgText = "", readings = [], readFail = false;
   var view = "board", qrView = "board";
-  try { view = new URLSearchParams(location.search).get("view") === "input" ? "input" : "board"; } catch (e) {}
+  try { var qv = new URLSearchParams(location.search).get("view"); view = (qv === "input" || qv === "report") ? qv : "board"; } catch (e) {}
+
+  /* 主管回報／董事長裁示 */
+  var ISSUE_KEY = "board:" + BOARD + ":issues";     // 沒有 config.json 時，回報和裁示存在這台裝置
+  var MINE_KEY = "board:" + BOARD + ":myIssues";    // 這支手機送出過的回報 id
+  var issues = [], pick = null;                     // pick：正在裁示的 { id, decision, note }
+  var REPORT_TEXT = {
+    local: { where: "📍 回報會存在這台裝置的瀏覽器裡（還沒接雲端），董事長的看板看不到。", saved: "✅ 已存在這支手機（還沒接雲端）" },
+    web:   { where: "📍 回報會存在這支手機的瀏覽器裡（還沒接雲端），董事長的看板看不到。", saved: "✅ 已存在這支手機（還沒接雲端）" },
+    cloud: { where: "📍 回報會存進雲端資料庫，董事長的看板 10 秒內看得到；裁示後在下方「我回報過的事」重新整理就看得到。", saved: "✅ 已送給董事長（雲端資料庫）" }
+  };
 
   /* ---------- 儲存：localStorage 不能用就改存記憶體 ---------- */
   var mem = {};
@@ -245,8 +307,58 @@ const APP_VERSION = "1";                     // 改了程式就 +1，打開中�
     });
     $("#cards").innerHTML = html;
     var sm = $("#summary");
-    sm.className = "summary " + (reds ? "bad" : "ok");
-    sm.textContent = reds ? "今天有 " + reds + " 個紅燈 🔴" : "今天沒有紅燈 🟢";
+    var pend = pendingIssues().length;
+    sm.className = "summary " + (reds || pend ? "bad" : "ok");
+    sm.textContent = (reds ? "今天有 " + reds + " 個紅燈 🔴" : "今天沒有紅燈 🟢") + "，" + pend + " 件待你裁示";
+  }
+
+  /* ---------- 主管回報、董事長裁示：畫面 ---------- */
+  function pendingIssues() { return issues.filter(function (x) { return x.status !== "已裁示"; }); }
+  function doneIssues() {
+    return issues.filter(function (x) { return x.status === "已裁示"; })
+      .sort(function (a, b) { return String(b.decided_at || "") < String(a.decided_at || "") ? -1 : 1; }).slice(0, 10);
+  }
+  function when(iso) { var d = new Date(iso); return isNaN(d) ? "" : (d.getMonth() + 1) + "/" + d.getDate() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function issueBody(x) {
+    return '<div class="t">' + esc(x.title) + "</div>" +
+      '<div class="by">👤 ' + esc(x.reporter) + "　" + when(x.created_at) + " 回報</div>" +
+      "<dl><dt>發生什麼事</dt><dd>" + esc(x.what) + "</dd><dt>影響多大</dt><dd>" + esc(x.impact) +
+      "</dd><dt>要董事長決定什麼</dt><dd>" + esc(x.ask) + "</dd><dt>什麼時候要答案</dt><dd>" + esc(x.due) + "</dd></dl>";
+  }
+  function verdictHtml(x) {
+    if (x.status !== "已裁示") return '<div class="verdict wait">等待裁示中⋯</div>';
+    return '<div class="verdict ' + esc(x.decision) + '">董事長裁示：' + esc(x.decision) + "</div>" +
+      (x.decision_note ? '<div class="by" style="margin-top:6px">💬 ' + esc(x.decision_note) + "</div>" : "") +
+      '<div class="by">' + when(x.decided_at) + " 裁示</div>";
+  }
+  function renderIssues() {
+    var box = $("#pendingList");
+    if (!box.contains(document.activeElement) || !pick) {   // 正在打補充說明時不要重畫，免得字被洗掉
+      var p = pendingIssues();
+      box.innerHTML = p.length ? p.map(function (x) {
+        var id = String(x.id), on = pick && pick.id === id;
+        var btn = function (d, cls) { return '<button type="button" class="' + cls + (on && pick.decision === d ? " picked" : "") + '" data-id="' + esc(id) + '" data-d="' + d + '">' + d + "</button>"; };
+        return '<div class="issue">' + issueBody(x) +
+          '<div class="decBtns">' + btn("同意", "agree") + btn("不同意", "reject") + btn("再談", "talk") + "</div>" +
+          (on ? '<div class="noteBox"><input type="text" maxlength="200" data-note="' + esc(id) + '" placeholder="補一句話（可不填），例如：最多降 3%" value="' + esc(pick.note) + '">' +
+                '<div class="row2"><button type="button" class="go" data-go="' + esc(id) + '">送出裁示：' + pick.decision + '</button><button type="button" class="cancel" data-cancel="1">取消</button></div>' +
+                '<div class="msg" id="decMsg"></div></div>' : "") +
+          "</div>";
+      }).join("") : '<div class="empty">目前沒有待裁示的事 👍</div>';
+    }
+    var d = doneIssues();
+    $("#doneList").innerHTML = d.length ? d.map(function (x) { return '<div class="issue done">' + issueBody(x) + verdictHtml(x) + "</div>"; }).join("")
+                                        : '<div class="empty">還沒有裁示過的事</div>';
+    var n = pendingIssues().length, dot = $("#pendingDot");
+    dot.textContent = n; dot.classList.toggle("show", n > 0);
+  }
+  function myIds() { try { var a = JSON.parse(store.get(MINE_KEY) || "[]"); return Array.isArray(a) ? a.map(String) : []; } catch (e) { return []; } }
+  function renderMine() {
+    var ids = myIds();
+    var mine = issues.filter(function (x) { return ids.indexOf(String(x.id)) >= 0; });
+    $("#myList").innerHTML = mine.length ? mine.map(function (x) { return '<div class="issue' + (x.status === "已裁示" ? " done" : "") + '">' + issueBody(x) + verdictHtml(x) + "</div>"; }).join("")
+      : '<div class="empty">這支手機還沒有送出過回報</div>';
+    $("#rWhere").textContent = REPORT_TEXT[mode].where;
   }
 
   function renderMode() {
@@ -259,11 +371,12 @@ const APP_VERSION = "1";                     // 改了程式就 +1，打開中�
   function renderView() {
     $("#viewBoard").hidden = view !== "board";
     $("#viewInput").hidden = view !== "input";
+    $("#viewReport").hidden = view !== "report";
     document.querySelectorAll("nav.tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.view === view); });
   }
 
   function render() {
-    renderMode(); renderBoard(); renderView();
+    renderMode(); renderBoard(); renderIssues(); renderMine(); renderView();
     $("#updated").textContent = "更新 " + pad(new Date().getHours()) + ":" + pad(new Date().getMinutes()) + ":" + pad(new Date().getSeconds());
   }
 
@@ -271,15 +384,103 @@ const APP_VERSION = "1";                     // 改了程式就 +1，打開中�
   function localList() { try { var a = JSON.parse(store.get(KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function api(path) { return cfg.supabaseUrl.replace(/\/+$/, "") + "/rest/v1/" + path; }
 
-  function load() {
-    if (mode !== "cloud") { readings = localList(); render(); return Promise.resolve(); }
-    var since = ymd(addDays(new Date(), -13));
-    var url = api("readings?select=metric,value,reporter,day,created_at&board=eq." + encodeURIComponent(BOARD) + "&day=gte." + since + "&order=created_at");
+  function localIssues() { try { var a = JSON.parse(store.get(ISSUE_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function getJSON(url) {
     return fetch(url, { headers: { apikey: cfg.supabaseKey, "Content-Type": "application/json" }, cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function (rows) { readings = Array.isArray(rows) ? rows : []; readFail = false; })
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; });
+  }
+
+  function load() {
+    if (mode !== "cloud") {
+      readings = localList();
+      issues = localIssues().sort(function (a, b) { return String(b.created_at) < String(a.created_at) ? -1 : 1; }).slice(0, 30);
+      render(); return Promise.resolve();
+    }
+    var since = ymd(addDays(new Date(), -13)), b = encodeURIComponent(BOARD);
+    return Promise.all([
+      getJSON(api("readings?select=metric,value,reporter,day,created_at&board=eq." + b + "&day=gte." + since + "&order=created_at")),
+      getJSON(api("issues?select=*&board=eq." + b + "&order=created_at.desc&limit=30"))
+    ]).then(function (res) { readings = res[0]; issues = res[1]; readFail = false; })
       .catch(function () { readFail = true; })
       .then(render);
+  }
+
+  /* ---------- 主管回報：送出 ---------- */
+  function saveIssue(it) {
+    if (mode === "cloud") {
+      it.board = BOARD;
+      return fetch(api("issues"), {
+        method: "POST",
+        headers: { apikey: cfg.supabaseKey, "Content-Type": "application/json", Prefer: "return=representation" },
+        body: JSON.stringify(it)
+      }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (rows) { var row = Array.isArray(rows) ? rows[0] : rows; if (!row || row.id == null) throw new Error("沒有拿回編號"); return row.id; });
+    }
+    var list = localIssues(), id = "L" + Date.now().toString(36);
+    it.id = id; it.board = BOARD; it.created_at = new Date().toISOString();
+    it.decision = null; it.decision_note = null; it.decided_at = null;
+    list.push(it); store.set(ISSUE_KEY, JSON.stringify(list.slice(-100)));
+    return Promise.resolve(id);
+  }
+
+  /* ---------- 董事長裁示：只改 4 欄 ---------- */
+  function saveDecision(id, decision, note) {
+    var patch = { status: "已裁示", decision: decision, decision_note: note || null, decided_at: new Date().toISOString() };
+    if (mode === "cloud") {
+      return fetch(api("issues?id=eq." + encodeURIComponent(id) + "&board=eq." + encodeURIComponent(BOARD)), {
+        method: "PATCH",
+        headers: { apikey: cfg.supabaseKey, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify(patch)
+      }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); });
+    }
+    var list = localIssues();
+    list.forEach(function (x) { if (String(x.id) === String(id)) { for (var k in patch) x[k] = patch[k]; } });
+    store.set(ISSUE_KEY, JSON.stringify(list));
+    return Promise.resolve();
+  }
+
+  function setupIssues() {
+    var f = $("#reportForm");
+    $("#rReporter").value = store.get("board-name") || "";
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var g = function (s) { return $(s).value.trim(); }, msg = $("#rMsg");
+      var it = { reporter: g("#rReporter"), title: g("#rTitle"), what: g("#rWhat"), impact: g("#rImpact"), ask: g("#rAsk"), due: g("#rDue"), status: "待裁示" };
+      for (var k in it) if (!it[k]) { msg.className = "msg err"; msg.textContent = "每一欄都要填"; return; }
+      store.set("board-name", it.reporter);
+      $("#rSubmit").disabled = true; msg.className = "msg"; msg.textContent = "送出中…";
+      saveIssue(it).then(function (id) {
+        var ids = myIds(); ids.push(String(id)); store.set(MINE_KEY, JSON.stringify(ids.slice(-50)));
+        msg.className = "msg ok"; msg.textContent = REPORT_TEXT[mode].saved;
+        ["#rTitle", "#rWhat", "#rImpact", "#rAsk", "#rDue"].forEach(function (s) { $(s).value = ""; });
+        return load();
+      }).catch(function (e) {
+        msg.className = "msg err"; msg.textContent = "送出失敗（" + e.message + "），請再試一次";
+      }).then(function () { $("#rSubmit").disabled = false; });
+    });
+
+    var box = $("#pendingList");
+    box.addEventListener("click", function (e) {
+      var t = e.target;
+      if (t.dataset.d) {
+        pick = { id: t.dataset.id, decision: t.dataset.d, note: pick && pick.id === t.dataset.id ? pick.note : "" };
+        renderIssues();
+        var inp = box.querySelector("[data-note]"); if (inp) inp.focus();
+      } else if (t.dataset.cancel) {
+        pick = null; renderIssues();
+      } else if (t.dataset.go && pick) {
+        t.disabled = true;
+        var m = $("#decMsg"); if (m) { m.className = "msg"; m.textContent = "送出中…"; }
+        saveDecision(pick.id, pick.decision, pick.note.trim()).then(function () {
+          pick = null; return load();
+        }).catch(function (err) {
+          t.disabled = false;
+          if (m) { m.className = "msg err"; m.textContent = "裁示失敗（" + err.message + "），請再試一次"; }
+        });
+      }
+    });
+    box.addEventListener("input", function (e) { if (e.target.dataset.note && pick) pick.note = e.target.value; });
   }
 
   /* ---------- 送出回報 ---------- */
@@ -329,7 +530,7 @@ const APP_VERSION = "1";                     // 改了程式就 +1，打開中�
   /* ---------- 分頁 ---------- */
   function setView(v) {
     view = v; renderView();
-    try { var u = new URL(location.href); if (v === "input") u.searchParams.set("view", "input"); else u.searchParams.delete("view"); history.replaceState(null, "", u.toString()); } catch (e) {}
+    try { var u = new URL(location.href); if (v !== "board") u.searchParams.set("view", v); else u.searchParams.delete("view"); history.replaceState(null, "", u.toString()); } catch (e) {}
     window.scrollTo(0, 0);
   }
   document.querySelectorAll("nav.tabs button").forEach(function (b) { b.addEventListener("click", function () { setView(b.dataset.view); }); });
@@ -352,7 +553,7 @@ const APP_VERSION = "1";                     // 改了程式就 +1，打開中�
       $("#qrHint").textContent = "請用電腦的瀏覽器打開 index.html 再按 QR";
       return;
     }
-    var url = baseUrl() + (qrView === "input" ? "?view=input" : "");
+    var url = baseUrl() + (qrView !== "board" ? "?view=" + qrView : "");
     $("#qrUrl").textContent = url;
     $("#qrHint").textContent = MODES[mode].qr;
     box.textContent = "產生中…";
@@ -422,7 +623,7 @@ const APP_VERSION = "1";                     // 改了程式就 +1，打開中�
   $("#title").textContent = COMPANY + " 經營看板";
   $("#ver").textContent = "第 " + APP_VERSION + " 版";
   document.title = COMPANY + " 經營看板";
-  setupIcons(); setupForm(); renderView();
+  setupIcons(); setupForm(); setupIssues(); renderView();
   detectMode().then(load).then(function () {
     setInterval(load, 10000);
     if (mode !== "local") setInterval(checkUpdate, 30000);
